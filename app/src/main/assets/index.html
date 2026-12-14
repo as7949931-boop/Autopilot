@@ -1,0 +1,1746 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AutoPilot Web</title>
+  <style>
+    :root, :root[data-theme="dark"] {
+      --bg-canvas: #0A0F1E;
+      --bg-surface: #111827;
+      --bg-surface-2: #172136;
+      --bg-input: #0D1426;
+      --border: #1F2D4A;
+      --border-strong: #2E426B;
+      --text-primary: #F1F5F9;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+      --accent: #06B6D4;
+      --accent-2: #3B82F6;
+      --accent-soft: rgba(6, 182, 212, 0.14);
+      --ok: #10B981;
+      --ok-soft: rgba(16, 185, 129, 0.14);
+      --warn: #F59E0B;
+      --warn-soft: rgba(245, 158, 11, 0.14);
+      --err: #EF4444;
+      --err-soft: rgba(239, 68, 68, 0.14);
+      --shadow: 0 10px 28px rgba(2, 6, 23, 0.45);
+    }
+
+    :root[data-theme="light"] {
+      --bg-canvas: #FFFFFF;
+      --bg-surface: #F8FAFC;
+      --bg-surface-2: #EEF2F7;
+      --bg-input: #FFFFFF;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --accent: #2563EB;
+      --accent-2: #0284C7;
+      --accent-soft: rgba(37, 99, 235, 0.10);
+      --ok: #059669;
+      --ok-soft: rgba(5, 150, 105, 0.12);
+      --warn: #D97706;
+      --warn-soft: rgba(217, 119, 6, 0.12);
+      --err: #DC2626;
+      --err-soft: rgba(220, 38, 38, 0.12);
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* App Shell */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    .sidebar {
+      display: none;
+      width: 248px;
+      flex-shrink: 0;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 14px;
+      flex-direction: column;
+      gap: 8px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 8px 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 6px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      color: #fff;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px var(--accent-soft);
+    }
+
+    .brand-title { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 11px; color: var(--text-muted); }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.16s ease;
+    }
+
+    .nav-btn:hover { background: var(--bg-surface-2); color: var(--text-primary); }
+    .nav-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: rgba(6, 182, 212, 0.28);
+    }
+
+    .main-area {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 78px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .topbar-title { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .content-wrap {
+      padding: 16px;
+      max-width: 1180px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Bottom Nav for Mobile */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 4px 4px 6px;
+    }
+
+    .bottom-nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-height: 52px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 10px;
+      padding: 4px 2px;
+    }
+
+    .bottom-nav-btn.active {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    @media (min-width: 840px) {
+      .sidebar { display: flex; }
+      .bottom-nav { display: none; }
+      .main-area { padding-bottom: 24px; }
+      .mobile-brand-only { display: none; }
+      .content-wrap { padding: 24px; gap: 20px; }
+    }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+    }
+
+    .grid-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (min-width: 720px) {
+      .grid-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 900px) {
+      .grid-2 { grid-template-columns: 1.15fr 0.85fr; }
+    }
+
+    .grid-form-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 640px) {
+      .grid-form-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .stat-card {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .stat-label { font-size: 12px; color: var(--text-secondary); font-weight: 600; }
+    .stat-val { font-size: 24px; font-weight: 800; margin-top: 4px; letter-spacing: -0.02em; }
+
+    /* Pills & Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-ok { background: var(--ok-soft); color: var(--ok); }
+    .badge-warn { background: var(--warn-soft); color: var(--warn); }
+    .badge-err { background: var(--err-soft); color: var(--err); }
+    .badge-accent { background: var(--accent-soft); color: var(--accent); }
+    .badge-muted { background: var(--bg-surface-2); color: var(--text-secondary); border: 1px solid var(--border); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      border-color: transparent;
+    }
+    .btn-danger { background: var(--err-soft); color: var(--err); border-color: rgba(239,68,68,0.3); }
+    .btn-warn { background: var(--warn-soft); color: var(--warn); border-color: rgba(245,158,11,0.3); }
+    .btn-sm { min-height: 36px; padding: 0 10px; font-size: 12.5px; border-radius: 8px; }
+    .btn-icon { width: 42px; min-height: 42px; padding: 0; }
+
+    /* Form Controls */
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field-label { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
+    .input, .select, .textarea {
+      width: 100%;
+      min-height: 44px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+    }
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      background: var(--bg-input);
+      padding: 4px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+    }
+    .seg-btn {
+      min-height: 38px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(6, 182, 212, 0.3);
+    }
+
+    .row-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .kv-row:last-child { border-bottom: none; }
+    .kv-k { color: var(--text-secondary); }
+    .kv-v { font-weight: 600; text-align: right; word-break: break-word; }
+
+    /* URL List */
+    .url-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+    }
+    .url-text {
+      font-size: 13px;
+      word-break: break-all;
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* Progress Bar */
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--bg-surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.25s ease;
+    }
+
+    /* Lists & Tables */
+    .run-card {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--text-secondary);
+      border: 1px dashed var(--border-strong);
+      border-radius: 12px;
+      background: var(--bg-surface-2);
+    }
+
+    .notice {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+    }
+    .notice-warn {
+      background: var(--warn-soft);
+      border-color: rgba(245,158,11,0.3);
+      color: var(--text-primary);
+    }
+    .notice-err {
+      background: var(--err-soft);
+      border-color: rgba(239,68,68,0.3);
+      color: var(--text-primary);
+    }
+
+    /* Modal Drawer */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      z-index: 60;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+    @media (min-width: 720px) {
+      .modal-backdrop { align-items: center; padding: 24px; }
+    }
+    .modal-panel {
+      width: 100%;
+      max-width: 860px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 18px 18px 0 0;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    @media (min-width: 720px) {
+      .modal-panel { border-radius: 16px; }
+    }
+
+    .shot-img {
+      width: 100%;
+      max-height: 360px;
+      object-fit: contain;
+      background: #020617;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 80;
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+      border: 1px solid var(--accent);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      max-width: 90vw;
+      text-align: center;
+    }
+    @media (min-width: 840px) {
+      .toast { bottom: 24px; }
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- Desktop Sidebar -->
+  <aside class="sidebar">
+    <div class="brand-row">
+      <div class="brand-mark" id="brand-icon-side"></div>
+      <div>
+        <div class="brand-title">AutoPilot Web</div>
+        <div class="brand-sub">QA Automation v1.0.0</div>
+      </div>
+    </div>
+    <button class="nav-btn active" data-nav="dashboard" onclick="navigate('dashboard')">
+      <span class="nav-ic" data-icon="dashboard"></span> Dashboard
+    </button>
+    <button class="nav-btn" data-nav="automations" onclick="navigate('automations')">
+      <span class="nav-ic" data-icon="play"></span> Automations
+    </button>
+    <button class="nav-btn" data-nav="workflows" onclick="navigate('workflows')">
+      <span class="nav-ic" data-icon="layers"></span> Workflows
+    </button>
+    <button class="nav-btn" data-nav="reports" onclick="navigate('reports')">
+      <span class="nav-ic" data-icon="file"></span> Reports
+    </button>
+    <button class="nav-btn" data-nav="settings" onclick="navigate('settings')">
+      <span class="nav-ic" data-icon="settings"></span> Settings
+    </button>
+  </aside>
+
+  <!-- Main Column -->
+  <div class="main-area">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-mark mobile-brand-only" id="brand-icon-top" style="width:30px;height:30px;"></div>
+        <div>
+          <div class="topbar-title" id="page-title">Dashboard</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="badge badge-muted mono" id="header-conn-pill">Checking...</span>
+        <button class="btn btn-icon" id="theme-toggle-btn" title="Toggle Dark/Light Theme" aria-label="Toggle Theme" onclick="toggleThemeQuick()"></button>
+      </div>
+    </header>
+
+    <main class="content-wrap" id="view-container"></main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="bottom-nav-btn active" data-nav="dashboard" onclick="navigate('dashboard')">
+      <span class="nav-ic" data-icon="dashboard"></span>
+      <span>Dashboard</span>
+    </button>
+    <button class="bottom-nav-btn" data-nav="automations" onclick="navigate('automations')">
+      <span class="nav-ic" data-icon="play"></span>
+      <span>Automate</span>
+    </button>
+    <button class="bottom-nav-btn" data-nav="workflows" onclick="navigate('workflows')">
+      <span class="nav-ic" data-icon="layers"></span>
+      <span>Workflows</span>
+    </button>
+    <button class="bottom-nav-btn" data-nav="reports" onclick="navigate('reports')">
+      <span class="nav-ic" data-icon="file"></span>
+      <span>Reports</span>
+    </button>
+    <button class="bottom-nav-btn" data-nav="settings" onclick="navigate('settings')">
+      <span class="nav-ic" data-icon="settings"></span>
+      <span>Settings</span>
+    </button>
+  </nav>
+</div>
+
+<div id="modal-root"></div>
+<div id="toast-root" class="toast hidden"></div>
+
+<script>
+  // Crisp inline SVG icon set (offline-safe Lucide-style)
+  const ICONS = {
+    dashboard: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>',
+    play: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>',
+    layers: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+    file: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
+    settings: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+    sun: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>',
+    moon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
+    radar: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 18 6"/></svg>',
+    refresh: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/></svg>',
+    shield: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+    plus: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+    trash: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+    download: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>'
+  };
+
+  // Bridge Client
+  const pendingCalls = new Map();
+  let reqSeq = 1;
+
+  function apiCall(endpoint, payload = {}) {
+    return new Promise((resolve) => {
+      if (!window.AutoPilotBridge || typeof window.AutoPilotBridge.request !== 'function') {
+        resolve({ ok: false, status: 503, error: 'Native Android Bridge is not attached.' });
+        return;
+      }
+      const id = 'req_' + (reqSeq++);
+      pendingCalls.set(id, resolve);
+      window.AutoPilotBridge.request(id, endpoint, JSON.stringify(payload || {}));
+    });
+  }
+
+  window.__onBridgeResponse = function (requestId, responseObj) {
+    const resolver = pendingCalls.get(requestId);
+    if (resolver) {
+      pendingCalls.delete(requestId);
+      resolver(responseObj);
+    }
+  };
+
+  window.__onTelemetry = function (live) {
+    state.live = live;
+    if (state.page === 'automations') {
+      updateLiveTelemetryDom();
+    } else if (state.page === 'dashboard') {
+      const liveBanner = document.getElementById('dash-live-status');
+      if (liveBanner) {
+        liveBanner.textContent = live.status + (live.currentStep ? ' · ' + live.currentStep : '');
+      }
+    }
+  };
+
+  window.__onRunFinished = async function (runId) {
+    showToast('Automation ' + runId + ' finished');
+    await refreshActiveData();
+  };
+
+  window.__onExportComplete = function (res) {
+    showToast(res.message || (res.ok ? 'Export saved.' : 'Export canceled.'));
+  };
+
+  // Application State
+  const state = {
+    page: 'dashboard',
+    theme: localStorage.getItem('ap_theme') || 'dark',
+    stats: { totalRuns: 0, successfulTests: 0, failedTests: 0, websitesMonitored: 0 },
+    runner: {
+      apiStatus: 'Starting',
+      browserRunnerStatus: 'Starting',
+      browserEngineName: 'Checking...',
+      engineVersion: '-',
+      appVersion: '1.0.0',
+      executionMode: 'Verifying...',
+      detailMessage: '',
+      remoteRunnerStatus: 'Not Configured'
+    },
+    recentRuns: [],
+    runs: [],
+    workflows: [],
+    reportsMeta: { hasData: false, totalRuns: 0, totalChecks: 0, totalErrors: 0, runs: [] },
+    settings: {
+      theme: 'dark',
+      defaultEnvironment: 'MOBILE',
+      defaultSessionMode: 'CLEAN',
+      defaultPageTimeoutMs: 20000,
+      defaultSettleDelayMs: 1500,
+      maxTabsLimit: 4,
+      maxRunDurationSec: 180,
+      retryLimit: 1,
+      proxyEnabled: false,
+      proxyType: 'HTTP',
+      proxyHost: '',
+      proxyPort: 8080,
+      proxyUsername: '',
+      hasProxyPassword: false,
+      remoteRunnerUrl: '',
+      webViewProxySupported: true
+    },
+    proxyTestResult: null,
+    live: {
+      runId: null,
+      status: 'IDLE',
+      currentUrl: '',
+      currentStep: '',
+      elapsedMs: 0,
+      completedTasks: 0,
+      failedTasks: 0,
+      totalTasks: 0,
+      browserStatus: 'Idle',
+      tabs: []
+    },
+    builder: {
+      workflowId: null,
+      name: '',
+      urlInput: '',
+      urls: [],
+      urlValidation: {},
+      mode: 'SCROLL_REFRESH',
+      scrollStrategy: 'SMOOTH',
+      scrollDurationMs: 2500,
+      scrollDistancePx: 1200,
+      settleDelayMs: 1500,
+      refreshIntervalMs: 2500,
+      maxRefreshCycles: 2,
+      stopOnError: false,
+      tabCount: 1,
+      maxConcurrentTabs: 2,
+      environment: 'MOBILE',
+      mobileWidth: 390,
+      mobileHeight: 844,
+      mobileScale: 2.0,
+      sessionMode: 'CLEAN',
+      connectionMode: 'DIRECT'
+    }
+  };
+
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function fmtTime(ts) {
+    if (!ts) return '-';
+    return new Date(ts).toLocaleString();
+  }
+
+  function fmtDur(ms) {
+    if (!ms && ms !== 0) return '-';
+    if (ms < 1000) return ms + ' ms';
+    return (ms / 1000).toFixed(2) + ' s';
+  }
+
+  function healthBadge(label) {
+    const l = String(label || '');
+    if (l === 'Healthy' || l === 'COMPLETED' || l === 'Connected') return '<span class="badge badge-ok">' + esc(l) + '</span>';
+    if (l === 'Warning' || l === 'PAUSED' || l === 'STOPPED' || l === 'Starting') return '<span class="badge badge-warn">' + esc(l) + '</span>';
+    if (l === 'Failed' || l === 'Timeout' || l === 'FAILED' || l === 'Error' || l === 'Offline') return '<span class="badge badge-err">' + esc(l) + '</span>';
+    if (l === 'RUNNING') return '<span class="badge badge-accent">' + esc(l) + '</span>';
+    return '<span class="badge badge-muted">' + esc(l) + '</span>';
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast-root');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+  }
+
+  function applyTheme(theme) {
+    const t = theme === 'light' ? 'light' : 'dark';
+    state.theme = t;
+    document.documentElement.setAttribute('data-theme', t);
+    localStorage.setItem('ap_theme', t);
+    const btn = document.getElementById('theme-toggle-btn');
+    if (btn) btn.innerHTML = t === 'dark' ? ICONS.sun : ICONS.moon;
+  }
+
+  async function toggleThemeQuick() {
+    const next = state.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    state.settings.theme = next;
+    await apiCall('POST /api/settings', { theme: next });
+    if (state.page === 'settings') render();
+  }
+
+  function navigate(page) {
+    state.page = page;
+    document.querySelectorAll('[data-nav]').forEach((el) => {
+      el.classList.toggle('active', el.getAttribute('data-nav') === page);
+    });
+    const titles = {
+      dashboard: 'Dashboard',
+      automations: 'Automations',
+      workflows: 'Workflows',
+      reports: 'Reports',
+      settings: 'Settings'
+    };
+    document.getElementById('page-title').textContent = titles[page] || 'AutoPilot Web';
+    render();
+    refreshActiveData();
+  }
+
+  async function refreshActiveData() {
+    if (state.page === 'dashboard') {
+      const res = await apiCall('GET /api/dashboard');
+      if (res.ok) {
+        state.stats = res.data.stats;
+        state.runner = res.data.runner;
+        state.recentRuns = res.data.recentRuns || [];
+        state.live = res.data.live || state.live;
+        updateHeaderRunnerPill();
+        render();
+      }
+    } else if (state.page === 'automations' || state.page === 'workflows') {
+      const res = await apiCall('GET /api/automations');
+      if (res.ok) {
+        state.runs = res.data.runs || [];
+        state.workflows = res.data.workflows || [];
+        state.live = res.data.live || state.live;
+        render();
+      }
+    } else if (state.page === 'reports') {
+      const res = await apiCall('GET /api/reports');
+      if (res.ok) {
+        state.reportsMeta = res.data;
+        render();
+      }
+    } else if (state.page === 'settings') {
+      const [setRes, runRes] = await Promise.all([
+        apiCall('GET /api/settings'),
+        apiCall('GET /api/runner/status')
+      ]);
+      if (setRes.ok) {
+        state.settings = setRes.data;
+        applyTheme(state.settings.theme);
+      }
+      if (runRes.ok) {
+        state.runner = runRes.data;
+        updateHeaderRunnerPill();
+      }
+      render();
+    }
+  }
+
+  function updateHeaderRunnerPill() {
+    const pill = document.getElementById('header-conn-pill');
+    if (!pill) return;
+    const ok = state.runner.browserRunnerStatus === 'Connected';
+    pill.className = 'badge mono ' + (ok ? 'badge-ok' : 'badge-warn');
+    pill.textContent = ok ? 'Runner Online' : (state.runner.browserRunnerStatus || 'Offline');
+  }
+
+  async function refreshRunnerStatus() {
+    state.runner.browserRunnerStatus = 'Starting';
+    render();
+    const res = await apiCall('GET /api/runner/status');
+    if (res.ok) {
+      state.runner = res.data;
+      updateHeaderRunnerPill();
+      showToast('Runner status: ' + state.runner.browserRunnerStatus);
+    } else {
+      state.runner.browserRunnerStatus = 'Error';
+      state.runner.detailMessage = res.error || 'Failed to reach native runner.';
+    }
+    render();
+  }
+
+  // Builder helpers
+  async function addBuilderUrl() {
+    const inp = document.getElementById('builder-url-input');
+    const raw = (inp ? inp.value : state.builder.urlInput).trim();
+    if (!raw) {
+      showToast('Enter an HTTP or HTTPS URL first.');
+      return;
+    }
+    const candidate = /^https?:\/\//i.test(raw) ? raw : ('https://' + raw);
+    if (!state.builder.urls.includes(candidate)) {
+      state.builder.urls.push(candidate);
+    }
+    state.builder.urlInput = '';
+    await validateBuilderUrls();
+  }
+
+  function removeBuilderUrl(idx) {
+    const removed = state.builder.urls.splice(idx, 1)[0];
+    if (removed) delete state.builder.urlValidation[removed];
+    render();
+  }
+
+  function clearBuilderUrls() {
+    state.builder.urls = [];
+    state.builder.urlValidation = {};
+    render();
+  }
+
+  async function validateBuilderUrls() {
+    if (state.builder.urls.length === 0) {
+      showToast('No URLs to validate.');
+      render();
+      return false;
+    }
+    const res = await apiCall('POST /api/targets/validate', { urls: state.builder.urls });
+    if (res.ok) {
+      const map = {};
+      (res.data.results || []).forEach((item) => {
+        map[item.originalUrl] = item;
+      });
+      state.builder.urlValidation = map;
+      render();
+      return !!res.data.allValid;
+    }
+    showToast(res.error || 'Validation failed');
+    return false;
+  }
+
+  function syncBuilderInputsFromDom() {
+    const getVal = (id) => {
+      const el = document.getElementById(id);
+      return el ? el.value : null;
+    };
+    const name = getVal('b-name');
+    if (name !== null) state.builder.name = name;
+    const urlInp = getVal('builder-url-input');
+    if (urlInp !== null) state.builder.urlInput = urlInp;
+
+    const numFields = [
+      ['b-settle', 'settleDelayMs'],
+      ['b-scroll-dur', 'scrollDurationMs'],
+      ['b-scroll-dist', 'scrollDistancePx'],
+      ['b-refresh-int', 'refreshIntervalMs'],
+      ['b-max-cycles', 'maxRefreshCycles'],
+      ['b-tab-count', 'tabCount'],
+      ['b-max-tabs', 'maxConcurrentTabs'],
+      ['b-mob-w', 'mobileWidth'],
+      ['b-mob-h', 'mobileHeight']
+    ];
+    numFields.forEach(([id, key]) => {
+      const v = getVal(id);
+      if (v !== null && v !== '') state.builder[key] = parseInt(v, 10) || state.builder[key];
+    });
+    const scale = getVal('b-mob-scale');
+    if (scale !== null && scale !== '') state.builder.mobileScale = parseFloat(scale) || 2.0;
+    const strat = getVal('b-scroll-strat');
+    if (strat !== null) state.builder.scrollStrategy = strat;
+    const stopEl = document.getElementById('b-stop-err');
+    if (stopEl) state.builder.stopOnError = !!stopEl.checked;
+  }
+
+  async function startBuilderRun() {
+    syncBuilderInputsFromDom();
+    if (state.builder.urls.length === 0) {
+      showToast('Add at least one target URL.');
+      return;
+    }
+    const valid = await validateBuilderUrls();
+    if (!valid) {
+      showToast('Fix invalid or blocked URLs before starting.');
+      return;
+    }
+    const res = await apiCall('POST /api/automations/start', state.builder);
+    if (res.ok) {
+      showToast('Automation started (' + res.data.runId + ')');
+      await refreshActiveData();
+    } else {
+      showToast(res.error || 'Could not start automation.');
+    }
+  }
+
+  async function saveWorkflowFromBuilder() {
+    syncBuilderInputsFromDom();
+    if (state.builder.urls.length === 0) {
+      showToast('Add at least one URL to save a workflow.');
+      return;
+    }
+    const res = await apiCall('POST /api/automations', {
+      id: state.builder.workflowId || undefined,
+      ...state.builder
+    });
+    if (res.ok) {
+      showToast('Workflow saved: ' + res.data.workflow.name);
+      await refreshActiveData();
+    } else {
+      showToast(res.error || 'Failed to save workflow.');
+    }
+  }
+
+  async function controlRun(action) {
+    const id = state.live.runId || 'active';
+    const res = await apiCall('POST /api/automations/' + id + '/' + action);
+    if (res.ok) {
+      showToast('Command sent: ' + action.toUpperCase());
+    } else {
+      showToast(res.error || 'Action failed');
+    }
+  }
+
+  async function switchManagedTab(tabId) {
+    const res = await apiCall('POST /api/tabs/switch', { tabId });
+    if (res.ok) {
+      state.live.tabs = res.data.tabs || [];
+      updateLiveTelemetryDom();
+    }
+  }
+
+  async function closeManagedTab(tabId) {
+    const res = await apiCall('POST /api/tabs/close', { tabId });
+    if (res.ok) {
+      state.live.tabs = res.data.tabs || [];
+      updateLiveTelemetryDom();
+    }
+  }
+
+  async function runSavedWorkflow(wfId) {
+    const res = await apiCall('POST /api/automations/' + wfId + '/start', {});
+    if (res.ok) {
+      showToast('Started workflow run ' + res.data.runId);
+      navigate('automations');
+    } else {
+      showToast(res.error || 'Failed to start workflow');
+    }
+  }
+
+  function loadWorkflowIntoBuilder(wfId) {
+    const wf = state.workflows.find((w) => w.id === wfId);
+    if (!wf) return;
+    state.builder = {
+      ...state.builder,
+      workflowId: wf.id,
+      name: wf.name,
+      urlInput: '',
+      urls: [...(wf.urls || [])],
+      urlValidation: {},
+      mode: wf.mode,
+      scrollStrategy: wf.scrollStrategy,
+      scrollDurationMs: wf.scrollDurationMs,
+      scrollDistancePx: wf.scrollDistancePx,
+      settleDelayMs: wf.settleDelayMs,
+      refreshIntervalMs: wf.refreshIntervalMs,
+      maxRefreshCycles: wf.maxRefreshCycles,
+      stopOnError: wf.stopOnError,
+      tabCount: wf.tabCount,
+      maxConcurrentTabs: wf.maxConcurrentTabs,
+      environment: wf.environment,
+      mobileWidth: wf.mobileWidth,
+      mobileHeight: wf.mobileHeight,
+      mobileScale: wf.mobileScale,
+      sessionMode: wf.sessionMode,
+      connectionMode: wf.connectionMode
+    };
+    navigate('automations');
+    validateBuilderUrls();
+  }
+
+  async function deleteRecord(id) {
+    const res = await apiCall('DELETE /api/automations/' + id);
+    if (res.ok) {
+      showToast('Record deleted');
+      await refreshActiveData();
+    } else {
+      showToast(res.error || 'Delete failed');
+    }
+  }
+
+  // Run Details Modal (Health Checker, Page Load Analyzer, Screenshots, Error Detector)
+  async function openRunDetails(runId) {
+    const modal = document.getElementById('modal-root');
+    modal.innerHTML = '<div class="modal-backdrop"><div class="modal-panel"><div class="card-title">Loading run details...</div></div></div>';
+    const [detailRes, shotRes] = await Promise.all([
+      apiCall('GET /api/automations/' + runId + '/results'),
+      apiCall('GET /api/automations/' + runId + '/screenshots')
+    ]);
+    if (!detailRes.ok) {
+      modal.innerHTML = '';
+      showToast(detailRes.error || 'Could not load details');
+      return;
+    }
+
+    const { run, results, errors } = detailRes.data;
+    const shots = shotRes.ok ? (shotRes.data.screenshots || []) : [];
+    const jsErrors = errors.filter((e) => e.errorType === 'JS_ERROR');
+    const netErrors = errors.filter((e) => e.errorType === 'NETWORK_ERROR');
+
+    modal.innerHTML = `
+      <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+        <div class="modal-panel">
+          <div class="card-header" style="margin-bottom:0">
+            <div>
+              <div class="card-title">${esc(run.name)} ${healthBadge(run.status)}</div>
+              <div class="mono" style="font-size:12px;color:var(--text-muted)">${esc(run.runId)} · ${esc(fmtTime(run.startTime))}</div>
+            </div>
+            <button class="btn btn-sm" onclick="closeModal()">Close</button>
+          </div>
+
+          <div class="card" style="background:var(--bg-surface-2);box-shadow:none">
+            <div class="kv-row"><span class="kv-k">Primary Target</span><span class="kv-v mono">${esc(run.primaryTargetUrl)}</span></div>
+            <div class="kv-row"><span class="kv-k">Mode & Session</span><span class="kv-v">${esc(run.mode)} · ${esc(run.sessionMode)} Session</span></div>
+            <div class="kv-row"><span class="kv-k">Browser Environment</span><span class="kv-v">${esc(run.environment)} (${esc(run.viewportLabel)})</span></div>
+            <div class="kv-row"><span class="kv-k">Connection</span><span class="kv-v">${esc(run.connectionModeLabel)}</span></div>
+            <div class="kv-row"><span class="kv-k">Total Duration</span><span class="kv-v mono">${esc(fmtDur(run.durationMs))}</span></div>
+          </div>
+
+          <div>
+            <div class="card-title" style="margin-bottom:8px">Website Health & Page Load Analyzer (${results.length})</div>
+            <div class="notice" style="margin-bottom:10px">Browser-side Navigation Timing measurements collected directly from Chromium WebView (not laboratory Lighthouse or PageSpeed scores).</div>
+            ${results.length === 0 ? '<div class="empty-state">No URL checks recorded for this run.</div>' : results.map((r, i) => `
+              <div class="run-card" style="margin-bottom:10px">
+                <div class="row-wrap" style="justify-content:space-between">
+                  <span style="font-weight:700">#${i + 1} · ${esc(r.pageTitle || '(untitled page)')}</span>
+                  <div class="row-wrap">
+                    ${healthBadge(r.healthLabel)}
+                    <span class="badge badge-muted mono">HTTP ${r.httpStatus}</span>
+                  </div>
+                </div>
+                <div class="mono" style="font-size:12px;color:var(--text-secondary);word-break:break-all">Target: ${esc(r.targetUrl)}<br/>Final: ${esc(r.finalUrl)}</div>
+                <div class="grid-stats" style="margin-top:4px">
+                  <div class="stat-card" style="padding:8px"><div class="stat-label">Nav Duration</div><div class="mono" style="font-weight:700">${fmtDur(r.navigationDurationMs)}</div></div>
+                  <div class="stat-card" style="padding:8px"><div class="stat-label">DOM Loaded</div><div class="mono" style="font-weight:700">${fmtDur(r.domContentLoadedMs)}</div></div>
+                  <div class="stat-card" style="padding:8px"><div class="stat-label">Load Event</div><div class="mono" style="font-weight:700">${fmtDur(r.loadEventMs)}</div></div>
+                  <div class="stat-card" style="padding:8px"><div class="stat-label">Response Time</div><div class="mono" style="font-weight:700">${fmtDur(r.responseTimingMs)}</div></div>
+                </div>
+                ${r.errorMessage ? `<div class="notice notice-err">${esc(r.errorMessage)}</div>` : ''}
+                ${r.extractedText ? `
+                  <details style="margin-top:4px">
+                    <summary style="cursor:pointer;font-weight:600;color:var(--accent)">Deep Reader Inspection (${r.structure?.wordCount || 0} words · ${r.structure?.headingCount || 0} headings · ${r.structure?.linkCount || 0} links · ${r.structure?.imageCount || 0} images)</summary>
+                    <p style="font-size:12.5px;color:var(--text-secondary);white-space:pre-wrap;margin-top:8px">${esc(r.extractedText.slice(0, 1200))}</p>
+                  </details>
+                ` : ''}
+              </div>
+            `).join('')}
+          </div>
+
+          <div>
+            <div class="card-title" style="margin-bottom:8px">Error Detector (JS: ${jsErrors.length} · Network: ${netErrors.length})</div>
+            ${errors.length === 0 ? '<div class="notice">No JavaScript or network errors detected during this run.</div>' : errors.map((e) => `
+              <div class="run-card" style="margin-bottom:8px">
+                <div class="row-wrap" style="justify-content:space-between">
+                  <span class="badge ${e.errorType === 'JS_ERROR' ? 'badge-warn' : 'badge-err'}">${esc(e.errorType)} · ${esc(e.errorSource)}</span>
+                  <span class="mono" style="font-size:11.5px;color:var(--text-muted)">${esc(fmtTime(e.timestamp))}</span>
+                </div>
+                <div style="font-size:13px">${esc(e.message)}</div>
+                <div class="mono" style="font-size:11.5px;color:var(--text-secondary);word-break:break-all">${esc(e.affectedUrl)}</div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div>
+            <div class="card-title" style="margin-bottom:8px">Captured Screenshots (${shots.length})</div>
+            ${shots.length === 0 ? '<div class="notice">No screenshots were captured for this run.</div>' : shots.map((s) => `
+              <div class="run-card" style="margin-bottom:10px">
+                <div class="row-wrap" style="justify-content:space-between">
+                  <span class="mono" style="font-size:12px">${esc(s.mode)} · ${esc(s.viewport)}</span>
+                  <button class="btn btn-sm" onclick="downloadShot('${esc(s.filePath)}')">${ICONS.download} Download PNG</button>
+                </div>
+                <img class="shot-img" src="${s.dataUrl}" alt="Screenshot of ${esc(s.targetUrl)}" />
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function closeModal() {
+    document.getElementById('modal-root').innerHTML = '';
+  }
+
+  async function downloadShot(filePath) {
+    const res = await apiCall('POST /api/screenshots/download', { filePath });
+    if (!res.ok) showToast(res.error || 'Download failed');
+  }
+
+  async function exportReport(format) {
+    const sel = document.getElementById('report-run-select');
+    const runId = sel ? sel.value : '';
+    const res = await apiCall('POST /api/reports/export', { format, runId });
+    if (!res.ok) {
+      showToast(res.error || 'Refused empty export.');
+    }
+  }
+
+  async function saveSettingsForm() {
+    const payload = {
+      theme: document.getElementById('s-theme').value,
+      defaultEnvironment: document.getElementById('s-env').value,
+      defaultSessionMode: document.getElementById('s-sess').value,
+      defaultPageTimeoutMs: parseInt(document.getElementById('s-timeout').value, 10) || 20000,
+      defaultSettleDelayMs: parseInt(document.getElementById('s-settle').value, 10) || 1500,
+      maxTabsLimit: parseInt(document.getElementById('s-maxtabs').value, 10) || 4,
+      maxRunDurationSec: parseInt(document.getElementById('s-maxdur').value, 10) || 180,
+      retryLimit: parseInt(document.getElementById('s-retry').value, 10) || 1,
+      proxyEnabled: document.getElementById('s-proxy-enabled').value === 'true',
+      proxyType: document.getElementById('s-proxy-type').value,
+      proxyHost: document.getElementById('s-proxy-host').value.trim(),
+      proxyPort: parseInt(document.getElementById('s-proxy-port').value, 10) || 8080,
+      proxyUsername: document.getElementById('s-proxy-user').value.trim(),
+      remoteRunnerUrl: document.getElementById('s-remote-url').value.trim()
+    };
+    const pw = document.getElementById('s-proxy-pass').value;
+    if (pw) payload.proxyPassword = pw;
+
+    const res = await apiCall('POST /api/settings', payload);
+    if (res.ok) {
+      state.settings = res.data;
+      applyTheme(state.settings.theme);
+      showToast('Settings saved securely');
+      render();
+    } else {
+      showToast(res.error || 'Could not save settings');
+    }
+  }
+
+  async function clearProxyPasswordOnly() {
+    const res = await apiCall('POST /api/settings', { clearProxyPassword: true });
+    if (res.ok) {
+      state.settings = res.data;
+      showToast('Stored proxy password cleared');
+      render();
+    }
+  }
+
+  async function testProxyConn() {
+    state.proxyTestResult = { pending: true };
+    render();
+    const res = await apiCall('POST /api/proxy/test', {
+      proxyType: document.getElementById('s-proxy-type').value,
+      proxyHost: document.getElementById('s-proxy-host').value.trim(),
+      proxyPort: parseInt(document.getElementById('s-proxy-port').value, 10) || 8080,
+      proxyUsername: document.getElementById('s-proxy-user').value.trim(),
+      proxyPassword: document.getElementById('s-proxy-pass').value
+    });
+    state.proxyTestResult = res.ok ? res.data : { success: false, message: res.error || 'Proxy test failed', latencyMs: 0 };
+    render();
+  }
+
+  function updateLiveTelemetryDom() {
+    const card = document.getElementById('live-telemetry-card');
+    if (!card) return;
+    card.innerHTML = renderLiveTelemetryInner();
+  }
+
+  function renderLiveTelemetryInner() {
+    const l = state.live;
+    const isRunning = l.status === 'RUNNING';
+    const isPaused = l.status === 'PAUSED';
+    const isActive = isRunning || isPaused;
+    const pct = l.totalTasks > 0 ? Math.min(100, Math.round(((l.completedTasks + l.failedTasks) / l.totalTasks) * 100)) : 0;
+    const tabs = l.tabs || [];
+
+    return `
+      <div class="card-header">
+        <div class="card-title">Live Automation Runner ${healthBadge(l.status)}</div>
+        <div class="row-wrap">
+          <button class="btn btn-sm btn-warn" ${!isRunning ? 'disabled' : ''} onclick="controlRun('pause')">Pause</button>
+          <button class="btn btn-sm btn-primary" ${!isPaused ? 'disabled' : ''} onclick="controlRun('resume')">Resume</button>
+          <button class="btn btn-sm btn-danger" ${!isActive ? 'disabled' : ''} onclick="controlRun('stop')">Stop</button>
+        </div>
+      </div>
+      <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <div class="kv-row"><span class="kv-k">Current Step</span><span class="kv-v">${esc(l.currentStep || 'Idle')}</span></div>
+      <div class="kv-row"><span class="kv-k">Current URL</span><span class="kv-v mono">${esc(l.currentUrl || '-')}</span></div>
+      <div class="kv-row"><span class="kv-k">Elapsed / Progress</span><span class="kv-v mono">${fmtDur(l.elapsedMs)} · ${l.completedTasks} passed, ${l.failedTasks} failed / ${l.totalTasks}</span></div>
+      <div class="kv-row"><span class="kv-k">Browser Status</span><span class="kv-v">${esc(l.browserStatus || 'Idle')}</span></div>
+
+      <div style="margin-top:10px">
+        <div class="field-label" style="margin-bottom:6px">Managed Browser Tabs (${tabs.length})</div>
+        ${tabs.length === 0 ? '<div class="notice">No active managed tabs open.</div>' : tabs.map((t) => `
+          <div class="url-item" style="margin-bottom:6px">
+            <div class="url-text">
+              <div style="font-weight:700">Tab #${t.tabIndex} ${t.isActive ? '<span class="badge badge-accent">Active</span>' : ''} ${healthBadge(t.status)}</div>
+              <div class="mono" style="font-size:11.5px;color:var(--text-secondary)">${esc(t.url)} · ${esc(t.viewport)}</div>
+            </div>
+            <div class="row-wrap">
+              ${!t.isActive ? `<button class="btn btn-sm" onclick="switchManagedTab('${esc(t.tabId)}')">Switch</button>` : ''}
+              <button class="btn btn-sm btn-danger" onclick="closeManagedTab('${esc(t.tabId)}')">Close</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  // Page Renderers
+  function renderDashboard() {
+    const s = state.stats;
+    const r = state.runner;
+    return `
+      <div class="grid-stats">
+        <div class="stat-card"><div class="stat-label">Total Automation Runs</div><div class="stat-val mono">${s.totalRuns}</div></div>
+        <div class="stat-card"><div class="stat-label">Successful Tests</div><div class="stat-val mono" style="color:var(--ok)">${s.successfulTests}</div></div>
+        <div class="stat-card"><div class="stat-label">Failed Tests</div><div class="stat-val mono" style="color:var(--err)">${s.failedTests}</div></div>
+        <div class="stat-card"><div class="stat-label">Websites Monitored</div><div class="stat-val mono" style="color:var(--accent)">${s.websitesMonitored}</div></div>
+      </div>
+
+      <div class="grid-2">
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">${ICONS.shield} Runner Connection Status</h2>
+            <button class="btn btn-sm" onclick="refreshRunnerStatus()">${ICONS.refresh} Refresh Status</button>
+          </div>
+          <div class="kv-row"><span class="kv-k">API Connection</span><span class="kv-v">${healthBadge(r.apiStatus)}</span></div>
+          <div class="kv-row"><span class="kv-k">Browser Runner</span><span class="kv-v">${healthBadge(r.browserRunnerStatus)}</span></div>
+          <div class="kv-row"><span class="kv-k">Browser Engine</span><span class="kv-v mono">${esc(r.browserEngineName)} (${esc(r.engineVersion)})</span></div>
+          <div class="kv-row"><span class="kv-k">Execution Mode</span><span class="kv-v">${esc(r.executionMode)}</span></div>
+          <div class="kv-row"><span class="kv-k">Remote Playwright</span><span class="kv-v">${healthBadge(r.remoteRunnerStatus)}</span></div>
+          <div class="kv-row"><span class="kv-k">App Version</span><span class="kv-v mono">v${esc(r.appVersion)}</span></div>
+          ${r.detailMessage ? `<div class="notice" style="margin-top:10px">${esc(r.detailMessage)}</div>` : ''}
+        </section>
+
+        <section class="card">
+          <div class="card-header"><h2 class="card-title">Quick Actions</h2></div>
+          <div style="display:grid;gap:10px">
+            <button class="btn btn-primary" onclick="navigate('automations')">${ICONS.plus} Create New Automation</button>
+            <button class="btn" onclick="navigate('automations')">View Automation History</button>
+            <button class="btn" onclick="navigate('reports')">${ICONS.file} Open Reports & Export</button>
+            <button class="btn" onclick="navigate('settings')">${ICONS.settings} Configure Settings & Proxy</button>
+          </div>
+          <div class="notice" style="margin-top:12px">
+            Live Runner: <span id="dash-live-status" class="mono">${esc(state.live.status)}${state.live.currentStep ? ' · ' + esc(state.live.currentStep) : ''}</span>
+          </div>
+        </section>
+      </div>
+
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Recent Automation Activity</h2>
+          <button class="btn btn-sm" onclick="navigate('automations')">All Runs</button>
+        </div>
+        ${state.recentRuns.length === 0 ? `
+          <div class="empty-state">
+            <div style="font-weight:700;margin-bottom:4px">No automations executed yet</div>
+            <div>Create your first authorized website test to inspect load timings, screenshots, and errors.</div>
+          </div>
+        ` : state.recentRuns.map((run) => `
+          <div class="run-card" style="margin-bottom:10px">
+            <div class="row-wrap" style="justify-content:space-between">
+              <div style="font-weight:700">${esc(run.name)}</div>
+              <div class="row-wrap">${healthBadge(run.status)} <span class="badge badge-muted mono">${fmtDur(run.durationMs)}</span></div>
+            </div>
+            <div class="mono" style="font-size:12px;color:var(--text-secondary);word-break:break-all">${esc(run.primaryTargetUrl)}</div>
+            <div class="row-wrap" style="justify-content:space-between;font-size:12px;color:var(--text-muted)">
+              <span>${esc(run.mode)} · ${esc(run.environment)} · ${esc(run.sessionMode)}</span>
+              <button class="btn btn-sm" onclick="openRunDetails('${esc(run.runId)}')">Inspect Details</button>
+            </div>
+          </div>
+        `).join('')}
+      </section>
+    `;
+  }
+
+  function renderAutomations() {
+    const b = state.builder;
+    return `
+      <div class="card" id="live-telemetry-card">
+        ${renderLiveTelemetryInner()}
+      </div>
+
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">New Automation Configuration</h2>
+          <span class="badge badge-muted">Authorized Targets Only</span>
+        </div>
+
+        <div class="field" style="margin-bottom:14px">
+          <label class="field-label" for="b-name">Automation Name</label>
+          <input class="input" id="b-name" placeholder="e.g. Production Landing Page QA" value="${esc(b.name)}" oninput="state.builder.name=this.value" />
+        </div>
+
+        <div class="field" style="margin-bottom:14px">
+          <label class="field-label" for="builder-url-input">Target URLs (HTTP / HTTPS)</label>
+          <div class="row-wrap">
+            <input class="input" id="builder-url-input" style="flex:1;min-width:200px" placeholder="https://example.com" value="${esc(b.urlInput)}" oninput="state.builder.urlInput=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();addBuilderUrl();}" />
+            <button class="btn btn-primary" onclick="addBuilderUrl()">${ICONS.plus} Add URL</button>
+            <button class="btn" onclick="validateBuilderUrls()">Validate</button>
+            <button class="btn btn-danger" ${b.urls.length === 0 ? 'disabled' : ''} onclick="clearBuilderUrls()">Clear</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+            ${b.urls.length === 0 ? '<div class="notice">Add one or more authorized HTTP/HTTPS URLs. Localhost, private IPs, and metadata endpoints are blocked.</div>' : b.urls.map((u, idx) => {
+              const v = b.urlValidation[u];
+              return `
+                <div class="url-item">
+                  <div class="url-text">
+                    <div class="mono">${esc(u)}</div>
+                    ${v ? (v.valid
+                      ? `<div style="font-size:11.5px;color:var(--ok)">Valid · Resolved: ${esc((v.resolvedIps || []).join(', '))}</div>`
+                      : `<div style="font-size:11.5px;color:var(--err)">Invalid · ${esc(v.reason)}</div>`)
+                      : '<div style="font-size:11.5px;color:var(--text-muted)">Pending validation</div>'}
+                  </div>
+                  <button class="btn btn-sm btn-danger" onclick="removeBuilderUrl(${idx})">${ICONS.trash}</button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <div class="grid-form-2" style="margin-bottom:14px">
+          <div class="field">
+            <span class="field-label">Automation Mode</span>
+            <div class="segmented">
+              <button class="seg-btn ${b.mode === 'SCROLL_REFRESH' ? 'active' : ''}" onclick="syncBuilderInputsFromDom();state.builder.mode='SCROLL_REFRESH';render()">Scroll & Refresh</button>
+              <button class="seg-btn ${b.mode === 'DEEP_READER' ? 'active' : ''}" onclick="syncBuilderInputsFromDom();state.builder.mode='DEEP_READER';render()">Deep Reader</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">Browser Environment (Emulation)</span>
+            <div class="segmented">
+              <button class="seg-btn ${b.environment === 'MOBILE' ? 'active' : ''}" onclick="syncBuilderInputsFromDom();state.builder.environment='MOBILE';render()">Mobile</button>
+              <button class="seg-btn ${b.environment === 'DESKTOP' ? 'active' : ''}" onclick="syncBuilderInputsFromDom();state.builder.environment='DESKTOP';render()">Desktop</button>
+            </div>
+          </div>
+        </div>
+
+        ${b.mode === 'SCROLL_REFRESH' ? `
+          <div class="card" style="background:var(--bg-surface-2);box-shadow:none;margin-bottom:14px">
+            <div class="card-title" style="margin-bottom:10px;font-size:13.5px">Scroll & Refresh Parameters</div>
+            <div class="grid-form-2">
+              <div class="field"><label class="field-label">Page Settle Delay (ms)</label><input class="input mono" id="b-settle" type="number" value="${b.settleDelayMs}" /></div>
+              <div class="field"><label class="field-label">Scroll Duration (ms)</label><input class="input mono" id="b-scroll-dur" type="number" value="${b.scrollDurationMs}" /></div>
+              <div class="field"><label class="field-label">Scroll Distance (px)</label><input class="input mono" id="b-scroll-dist" type="number" value="${b.scrollDistancePx}" /></div>
+              <div class="field"><label class="field-label">Scroll Strategy</label>
+                <select class="select" id="b-scroll-strat">
+                  <option value="SMOOTH" ${b.scrollStrategy === 'SMOOTH' ? 'selected' : ''}>Smooth Scroll</option>
+                  <option value="STEPPED" ${b.scrollStrategy === 'STEPPED' ? 'selected' : ''}>Stepped Scroll</option>
+                  <option value="BOTTOM_TOP" ${b.scrollStrategy === 'BOTTOM_TOP' ? 'selected' : ''}>Down & Back Up</option>
+                </select>
+              </div>
+              <div class="field"><label class="field-label">Refresh Interval (ms)</label><input class="input mono" id="b-refresh-int" type="number" value="${b.refreshIntervalMs}" /></div>
+              <div class="field"><label class="field-label">Max Refresh Cycles</label><input class="input mono" id="b-max-cycles" type="number" min="1" max="20" value="${b.maxRefreshCycles}" /></div>
+            </div>
+            <label class="row-wrap" style="margin-top:10px;cursor:pointer">
+              <input type="checkbox" id="b-stop-err" ${b.stopOnError ? 'checked' : ''} />
+              <span>Stop automation immediately if a URL fails or times out</span>
+            </label>
+          </div>
+        ` : `
+          <div class="notice" style="margin-bottom:14px">
+            Deep Reader navigates to each authorized URL, waits for readiness, scrolls long pages, extracts visible text and heading/link structure, records final URL & title, captures a full-page screenshot, and detects JS/network errors without bypassing paywalls or logins.
+          </div>
+        `}
+
+        <div class="card" style="background:var(--bg-surface-2);box-shadow:none;margin-bottom:14px">
+          <div class="card-title" style="margin-bottom:10px;font-size:13.5px">Tab Management & Viewport</div>
+          <div class="grid-form-2">
+            <div class="field"><label class="field-label">Number of Tabs</label><input class="input mono" id="b-tab-count" type="number" min="1" max="6" value="${b.tabCount}" /></div>
+            <div class="field"><label class="field-label">Max Simultaneous Tabs</label><input class="input mono" id="b-max-tabs" type="number" min="1" max="6" value="${b.maxConcurrentTabs}" /></div>
+            ${b.environment === 'MOBILE' ? `
+              <div class="field"><label class="field-label">Mobile Width (px)</label><input class="input mono" id="b-mob-w" type="number" value="${b.mobileWidth}" /></div>
+              <div class="field"><label class="field-label">Mobile Height (px)</label><input class="input mono" id="b-mob-h" type="number" value="${b.mobileHeight}" /></div>
+              <div class="field"><label class="field-label">Device Scale Factor</label><input class="input mono" id="b-mob-scale" type="number" step="0.5" value="${b.mobileScale}" /></div>
+            ` : `<div class="notice" style="grid-column:1/-1">Desktop Viewport Emulation: 1280x800 @1x with Desktop Chromium User-Agent (not physical desktop hardware).</div>`}
+          </div>
+        </div>
+
+        <div class="grid-form-2" style="margin-bottom:14px">
+          <div class="field">
+            <span class="field-label">Session Isolation Mode</span>
+            <div class="segmented">
+              <button class="seg-btn ${b.sessionMode === 'CLEAN' ? 'active' : ''}" onclick="syncBuilderInputsFromDom();state.builder.sessionMode='CLEAN';render()">Clean Session</button>
+              <button class="seg-btn ${b.sessionMode === 'PERSISTENT' ? 'active' : ''}" onclick="syncBuilderInputsFromDom();state.builder.sessionMode='PERSISTENT';render()">Persistent Session</button>
+            </div>
+            <span style="font-size:11.5px;color:var(--text-muted)">
+              ${b.sessionMode === 'CLEAN'
+                ? 'Fresh isolated WebView context per cycle (clears cookies, localStorage, sessionStorage, IndexedDB, cache — does not alter external Chrome history).'
+                : 'Retains authorized cookies and storage across test cycles.'}
+            </span>
+          </div>
+
+          <div class="field">
+            <span class="field-label">Connection Mode</span>
+            <div class="segmented">
+              <button class="seg-btn ${b.connectionMode === 'DIRECT' ? 'active' : ''}" onclick="syncBuilderInputsFromDom();state.builder.connectionMode='DIRECT';render()">Direct Connection</button>
+              <button class="seg-btn ${b.connectionMode === 'PROXY' ? 'active' : ''}" onclick="syncBuilderInputsFromDom();state.builder.connectionMode='PROXY';render()">Set Proxy</button>
+            </div>
+            <span style="font-size:11.5px;color:var(--text-muted)">
+              ${b.connectionMode === 'PROXY'
+                ? (state.settings.proxyEnabled ? `Will use ${esc(state.settings.proxyType)} ${esc(state.settings.proxyHost)}:${state.settings.proxyPort}` : 'Enable and configure proxy in Settings first.')
+                : 'Direct network connection without proxy.'}
+            </span>
+          </div>
+        </div>
+
+        <div class="row-wrap">
+          <button class="btn btn-primary" style="flex:1;min-width:180px" onclick="startBuilderRun()">${ICONS.play} Start Automation</button>
+          <button class="btn" onclick="saveWorkflowFromBuilder()">Save Workflow</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Automation History (${state.runs.length})</h2>
+        </div>
+        ${state.runs.length === 0 ? `
+          <div class="empty-state">No automation runs recorded yet. Start an automation above to view real results, screenshots, and error logs.</div>
+        ` : state.runs.map((run) => `
+          <div class="run-card" style="margin-bottom:10px">
+            <div class="row-wrap" style="justify-content:space-between">
+              <div>
+                <div style="font-weight:700">${esc(run.name)}</div>
+                <div class="mono" style="font-size:11.5px;color:var(--text-muted)">${esc(run.runId)} · ${esc(fmtTime(run.startTime))}</div>
+              </div>
+              ${healthBadge(run.status)}
+            </div>
+            <div class="mono" style="font-size:12px;color:var(--text-secondary);word-break:break-all">${esc(run.primaryTargetUrl)}</div>
+            <div class="row-wrap" style="font-size:12px;color:var(--text-secondary)">
+              <span class="badge badge-muted">${esc(run.mode)}</span>
+              <span class="badge badge-muted">${esc(run.environment)} (${esc(run.viewportLabel)})</span>
+              <span class="badge badge-muted">${esc(run.sessionMode)}</span>
+              <span class="badge badge-muted">${esc(run.connectionModeLabel)}</span>
+            </div>
+            <div class="row-wrap" style="justify-content:space-between">
+              <span style="font-size:12px;color:var(--text-muted)">Duration: <strong class="mono">${fmtDur(run.durationMs)}</strong> · ${esc(run.errorSummary)}</span>
+              <div class="row-wrap">
+                <button class="btn btn-sm" onclick="openRunDetails('${esc(run.runId)}')">Details & Screenshots</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteRecord('${esc(run.runId)}')">${ICONS.trash}</button>
+              </div>
+            </div>
+          </div>
+        `).join('')}
+      </section>
+    `;
+  }
+
+  function renderWorkflows() {
+    return `
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">${ICONS.layers} Saved Workflows (${state.workflows.length})</h2>
+          <button class="btn btn-sm btn-primary" onclick="navigate('automations')">${ICONS.plus} New Configuration</button>
+        </div>
+        <div class="notice" style="margin-bottom:12px">
+          Phase 1 Workflows store reusable automation configurations for one-tap execution and quick loading into the Automation Builder.
+        </div>
+        ${state.workflows.length === 0 ? `
+          <div class="empty-state">
+            <div style="font-weight:700;margin-bottom:4px">No saved workflows yet</div>
+            <div>Configure a test in Automations and tap "Save Workflow" to reuse it here.</div>
+          </div>
+        ` : state.workflows.map((wf) => `
+          <div class="run-card" style="margin-bottom:10px">
+            <div class="row-wrap" style="justify-content:space-between">
+              <div style="font-weight:700">${esc(wf.name)}</div>
+              <span class="badge badge-accent">${esc(wf.mode)}</span>
+            </div>
+            <div class="mono" style="font-size:12px;color:var(--text-secondary);word-break:break-all">${(wf.urls || []).map(esc).join(', ')}</div>
+            <div class="row-wrap" style="font-size:12px;color:var(--text-muted)">
+              <span>${esc(wf.environment)} · ${esc(wf.sessionMode)} Session · ${wf.tabCount} tab(s) · ${esc(wf.connectionMode)}</span>
+            </div>
+            <div class="row-wrap">
+              <button class="btn btn-sm btn-primary" onclick="runSavedWorkflow('${esc(wf.id)}')">${ICONS.play} Run Now</button>
+              <button class="btn btn-sm" onclick="loadWorkflowIntoBuilder('${esc(wf.id)}')">Edit in Builder</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteRecord('${esc(wf.id)}')">${ICONS.trash} Delete</button>
+            </div>
+          </div>
+        `).join('')}
+      </section>
+    `;
+  }
+
+  function renderReports() {
+    const m = state.reportsMeta;
+    return `
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">${ICONS.file} QA Reports & Exports</h2>
+          <span class="badge ${m.hasData ? 'badge-ok' : 'badge-warn'}">${m.hasData ? m.totalRuns + ' Run(s) Ready' : 'No Run Data'}</span>
+        </div>
+
+        <div class="grid-stats" style="margin-bottom:14px">
+          <div class="stat-card"><div class="stat-label">Reportable Runs</div><div class="stat-val mono">${m.totalRuns}</div></div>
+          <div class="stat-card"><div class="stat-label">URL Checks</div><div class="stat-val mono">${m.totalChecks}</div></div>
+          <div class="stat-card"><div class="stat-label">Recorded Errors</div><div class="stat-val mono">${m.totalErrors}</div></div>
+          <div class="stat-card"><div class="stat-label">Export Formats</div><div class="stat-val" style="font-size:18px">CSV / PDF</div></div>
+        </div>
+
+        ${!m.hasData ? `
+          <div class="notice notice-warn" style="margin-bottom:14px">
+            Export disabled: AutoPilot Web refuses to generate empty placeholder reports. Execute at least one automation run first to export real CSV or PDF test evidence.
+          </div>
+        ` : `
+          <div class="field" style="margin-bottom:14px">
+            <label class="field-label" for="report-run-select">Report Scope</label>
+            <select class="select" id="report-run-select">
+              <option value="">All Automation Runs (${m.totalRuns})</option>
+              ${(m.runs || []).map((r) => `<option value="${esc(r.runId)}">${esc(r.name)} (${esc(r.runId)}) - ${esc(r.status)}</option>`).join('')}
+            </select>
+          </div>
+        `}
+
+        <div class="row-wrap">
+          <button class="btn btn-primary" ${!m.hasData ? 'disabled' : ''} onclick="exportReport('CSV')">${ICONS.download} Export CSV</button>
+          <button class="btn btn-primary" ${!m.hasData ? 'disabled' : ''} onclick="exportReport('PDF')">${ICONS.download} Export PDF Report</button>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderSettings() {
+    const s = state.settings;
+    const r = state.runner;
+    const pt = state.proxyTestResult;
+
+    return `
+      <section class="card">
+        <div class="card-header"><h2 class="card-title">Appearance & Browser Defaults</h2></div>
+        <div class="grid-form-2">
+          <div class="field">
+            <label class="field-label">Theme</label>
+            <select class="select" id="s-theme">
+              <option value="dark" ${s.theme === 'dark' ? 'selected' : ''}>Premium Dark (Navy & Cyan)</option>
+              <option value="light" ${s.theme === 'light' ? 'selected' : ''}>Premium Light (White & Blue)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label">Default Browser Environment</label>
+            <select class="select" id="s-env">
+              <option value="MOBILE" ${s.defaultEnvironment === 'MOBILE' ? 'selected' : ''}>Mobile Viewport Emulation</option>
+              <option value="DESKTOP" ${s.defaultEnvironment === 'DESKTOP' ? 'selected' : ''}>Desktop Viewport Emulation</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label">Default Session Mode</label>
+            <select class="select" id="s-sess">
+              <option value="CLEAN" ${s.defaultSessionMode === 'CLEAN' ? 'selected' : ''}>Clean Session (Isolated)</option>
+              <option value="PERSISTENT" ${s.defaultSessionMode === 'PERSISTENT' ? 'selected' : ''}>Persistent Session</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label">Default Page Timeout (ms)</label>
+            <input class="input mono" id="s-timeout" type="number" value="${s.defaultPageTimeoutMs}" />
+          </div>
+          <div class="field">
+            <label class="field-label">Default Settle Delay (ms)</label>
+            <input class="input mono" id="s-settle" type="number" value="${s.defaultSettleDelayMs}" />
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Connection & Optional Set Proxy</h2>
+          <span class="badge ${s.proxyEnabled ? 'badge-accent' : 'badge-muted'}">${s.proxyEnabled ? 'Proxy Configured' : 'Direct Connection'}</span>
+        </div>
+        <div class="notice" style="margin-bottom:12px">
+          Direct Connection is the default. Proxy passwords are kept strictly in private Android native storage and are never logged or stored in automation history.
+          ${!s.webViewProxySupported ? ' Note: WebView PROXY_OVERRIDE is not supported by this device WebView build.' : ''}
+        </div>
+        <div class="grid-form-2">
+          <div class="field">
+            <label class="field-label">Connection Mode</label>
+            <select class="select" id="s-proxy-enabled">
+              <option value="false" ${!s.proxyEnabled ? 'selected' : ''}>Direct Connection (No Proxy)</option>
+              <option value="true" ${s.proxyEnabled ? 'selected' : ''}>Use Custom Proxy</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label">Proxy Type</label>
+            <select class="select" id="s-proxy-type">
+              <option value="HTTP" ${s.proxyType === 'HTTP' ? 'selected' : ''}>HTTP Proxy</option>
+              <option value="HTTPS" ${s.proxyType === 'HTTPS' ? 'selected' : ''}>HTTPS Proxy</option>
+              <option value="SOCKS5" ${s.proxyType === 'SOCKS5' ? 'selected' : ''}>SOCKS5 Proxy</option>
+            </select>
+          </div>
+          <div class="field"><label class="field-label">Proxy Host</label><input class="input mono" id="s-proxy-host" placeholder="proxy.example.com" value="${esc(s.proxyHost)}" /></div>
+          <div class="field"><label class="field-label">Proxy Port</label><input class="input mono" id="s-proxy-port" type="number" value="${s.proxyPort}" /></div>
+          <div class="field"><label class="field-label">Username (Optional)</label><input class="input" id="s-proxy-user" value="${esc(s.proxyUsername)}" /></div>
+          <div class="field">
+            <label class="field-label">Password (Optional ${s.hasProxyPassword ? '· Saved' : ''})</label>
+            <input class="input" id="s-proxy-pass" type="password" placeholder="${s.hasProxyPassword ? '•••••••• (Saved natively)' : 'Enter password'}" />
+          </div>
+        </div>
+        <div class="row-wrap" style="margin-top:12px">
+          <button class="btn" onclick="testProxyConn()">Test Proxy Connection</button>
+          ${s.hasProxyPassword ? '<button class="btn btn-danger" onclick="clearProxyPasswordOnly()">Clear Saved Password</button>' : ''}
+        </div>
+        ${pt ? (pt.pending ? '<div class="notice" style="margin-top:10px">Testing proxy connectivity...</div>' : `
+          <div class="notice ${pt.success ? '' : 'notice-err'}" style="margin-top:10px">
+            <strong>${pt.success ? 'Proxy OK' : 'Proxy Test Failed'}</strong> (${pt.latencyMs || 0}ms): ${esc(pt.message)}
+          </div>
+        `) : ''}
+      </section>
+
+      <section class="card">
+        <div class="card-header"><h2 class="card-title">Automation Limits & Optional Remote Runner</h2></div>
+        <div class="grid-form-2">
+          <div class="field"><label class="field-label">Maximum Simultaneous Tabs (1–6)</label><input class="input mono" id="s-maxtabs" type="number" min="1" max="6" value="${s.maxTabsLimit}" /></div>
+          <div class="field"><label class="field-label">Maximum Run Duration (seconds)</label><input class="input mono" id="s-maxdur" type="number" value="${s.maxRunDurationSec}" /></div>
+          <div class="field"><label class="field-label">Retry Limit</label><input class="input mono" id="s-retry" type="number" min="0" max="5" value="${s.retryLimit}" /></div>
+          <div class="field"><label class="field-label">Remote Playwright Runner URL (Optional)</label><input class="input mono" id="s-remote-url" placeholder="https://runner.your-domain.run.app" value="${esc(s.remoteRunnerUrl)}" /></div>
+        </div>
+        <div style="margin-top:14px">
+          <button class="btn btn-primary" onclick="saveSettingsForm()">Save All Settings</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header"><h2 class="card-title">Application & Deployment Info</h2></div>
+        <div class="kv-row"><span class="kv-k">Application</span><span class="kv-v">AutoPilot Web v${esc(r.appVersion)} (Phase 1 MVP)</span></div>
+        <div class="kv-row"><span class="kv-k">Backend Bridge Status</span><span class="kv-v">${healthBadge(r.apiStatus)}</span></div>
+        <div class="kv-row"><span class="kv-k">Browser Runner Status</span><span class="kv-v">${healthBadge(r.browserRunnerStatus)}</span></div>
+        <div class="kv-row"><span class="kv-k">Verified Engine</span><span class="kv-v mono">${esc(r.browserEngineName)} ${esc(r.engineVersion)}</span></div>
+        <div class="notice" style="margin-top:10px">
+          On-device executions use Android's Chromium WebView engine directly inside this single-file app. For server-side headless Playwright execution at scale, deploy a Node.js + Playwright container to Google Cloud Run (subject to Cloud Run free-tier monthly CPU/RAM quotas) and enter its HTTPS endpoint above.
+        </div>
+      </section>
+    `;
+  }
+
+  function render() {
+    const container = document.getElementById('view-container');
+    if (state.page === 'dashboard') container.innerHTML = renderDashboard();
+    else if (state.page === 'automations') container.innerHTML = renderAutomations();
+    else if (state.page === 'workflows') container.innerHTML = renderWorkflows();
+    else if (state.page === 'reports') container.innerHTML = renderReports();
+    else if (state.page === 'settings') container.innerHTML = renderSettings();
+  }
+
+  // Bootstrap static icons and initial data
+  (function init() {
+    document.getElementById('brand-icon-side').innerHTML = ICONS.radar;
+    document.getElementById('brand-icon-top').innerHTML = ICONS.radar;
+    document.querySelectorAll('.nav-ic').forEach((el) => {
+      const key = el.getAttribute('data-icon');
+      if (ICONS[key]) el.innerHTML = ICONS[key];
+    });
+    applyTheme(state.theme);
+    render();
+    // Sync persisted settings theme + dashboard status
+    apiCall('GET /api/settings').then((res) => {
+      if (res.ok && res.data && res.data.theme) {
+        state.settings = res.data;
+        applyTheme(res.data.theme);
+        state.builder.environment = res.data.defaultEnvironment || 'MOBILE';
+        state.builder.sessionMode = res.data.defaultSessionMode || 'CLEAN';
+        state.builder.settleDelayMs = res.data.defaultSettleDelayMs || 1500;
+      }
+      refreshActiveData();
+    });
+  })();
+</script>
+</body>
+</html>

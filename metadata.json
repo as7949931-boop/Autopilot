@@ -1,0 +1,6 @@
+{
+  "name": "AutoPilot Web",
+  "description": "Browser automation and website quality assurance platform for mobile and desktop testing, health checks, page load analysis, screenshot capture, and CSV/PDF reporting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
