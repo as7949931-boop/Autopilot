@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.ai.configureAppCheck
 import com.example.ui.theme.MyApplicationTheme
 
 class MainActivity : ComponentActivity() {
@@ -41,6 +42,9 @@ class MainActivity : ComponentActivity() {
     // Enable full-page drawing before any WebView instances are constructed
     WebView.enableSlowWholeDocumentDraw()
     super.onCreate(savedInstanceState)
+
+    // Configure Firebase App Check before setContent, ViewModels, or Firebase operations
+    configureAppCheck(this, intent)
 
     enableEdgeToEdge(
       statusBarStyle = SystemBarStyle.dark(AndroidColor.parseColor("#0A0F1E")),

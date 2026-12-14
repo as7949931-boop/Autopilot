@@ -3,6 +3,7 @@ package com.example
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.ai.GeminiQaService
 import com.example.data.AppDatabase
 import com.example.data.AutoPilotRepository
 import com.example.data.ProxySecretStore
@@ -46,6 +47,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
   private val performanceAnalyzer = PerformanceAnalyzer()
   private val proxyManager = ProxyManager()
   private val reportExporter = ReportExporter(repository)
+  private val geminiQaService = GeminiQaService()
 
   private val _isDarkTheme = MutableStateFlow(true)
   val isDarkTheme: StateFlow<Boolean> = _isDarkTheme.asStateFlow()
@@ -81,6 +83,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         screenshotService = screenshotService,
         proxyManager = proxyManager,
         reportExporter = reportExporter,
+        geminiQaService = geminiQaService,
         scope = viewModelScope,
         onThemeChanged = { theme -> _isDarkTheme.value = theme != "light" },
         onRequestFileExport = { mime, name, bytes ->

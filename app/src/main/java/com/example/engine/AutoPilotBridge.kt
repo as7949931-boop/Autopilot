@@ -2,12 +2,15 @@ package com.example.engine
 
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
+import com.example.ai.AiUiState
+import com.example.ai.GeminiQaService
 import com.example.data.AppSettingsEntity
 import com.example.data.AutoPilotRepository
 import com.example.data.AutomationWorkflowEntity
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -20,11 +23,13 @@ class AutoPilotBridge(
   private val screenshotService: ScreenshotService,
   private val proxyManager: ProxyManager,
   private val reportExporter: ReportExporter,
+  private val geminiQaService: GeminiQaService,
   private val scope: CoroutineScope,
   private val onThemeChanged: (String) -> Unit,
   private val onRequestFileExport: (mimeType: String, fileName: String, bytes: ByteArray) -> Unit,
 ) {
   @Volatile var hostWebView: WebView? = null
+  private var activeAiJob: Job? = null
 
   fun pushTelemetry(telemetry: JSONObject) {
     val payload = JSONObject.quote(telemetry.toString())
@@ -43,6 +48,35 @@ class AutoPilotBridge(
     }
     val quoted = JSONObject.quote(obj.toString())
     evaluateInHost("window.__onExportComplete && window.__onExportComplete(JSON.parse($quoted));")
+  }
+
+  fun pushAiUpdate(aiState: AiUiState) {
+    val obj = JSONObject()
+    when (aiState) {
+      is AiUiState.Idle -> {
+        obj.put("status", "idle")
+      }
+      is AiUiState.Loading -> {
+        obj.put("status", "loading")
+      }
+      is AiUiState.Streaming -> {
+        obj.put("status", "streaming")
+        obj.put("contextId", aiState.contextId)
+        obj.put("text", aiState.text)
+      }
+      is AiUiState.Success -> {
+        obj.put("status", "success")
+        obj.put("contextId", aiState.contextId)
+        obj.put("text", aiState.text)
+      }
+      is AiUiState.Error -> {
+        obj.put("status", "error")
+        obj.put("contextId", aiState.contextId)
+        obj.put("error", aiState.message)
+      }
+    }
+    val quoted = JSONObject.quote(obj.toString())
+    evaluateInHost("window.__onAiUpdate && window.__onAiUpdate(JSON.parse($quoted));")
   }
 
   private fun evaluateInHost(js: String) {
@@ -485,6 +519,44 @@ class AutoPilotBridge(
           onRequestFileExport("image/png", fileName, bytes)
           okResponse(JSONObject().apply { put("queued", true); put("fileName", fileName) })
         }
+      }
+
+      endpoint == "POST /api/ai/analyze-run" -> {
+        val runId = body.optString("runId", "").trim()
+        val question = body.optString("question", "").trim()
+        val includeScreenshot = body.optBoolean("includeScreenshot", true)
+        val run = repository.getRun(runId) ?: return errorResponse(404, "Run $runId not found.")
+        val results = repository.getResultsForRun(runId)
+        val errors = repository.getErrorsForRun(runId)
+        activeAiJob?.cancel()
+        activeAiJob =
+          scope.launch {
+            geminiQaService.analyzeRun(
+              run = run,
+              results = results,
+              errors = errors,
+              question = question,
+              includeScreenshot = includeScreenshot,
+              onUpdate = ::pushAiUpdate,
+            )
+          }
+        okResponse(JSONObject().apply { put("started", true); put("runId", runId) })
+      }
+
+      endpoint == "POST /api/ai/ask" -> {
+        val question = body.optString("question", "").trim()
+        if (question.isEmpty()) {
+          return errorResponse(400, "Enter a question for Gemini QA Advisor.")
+        }
+        activeAiJob?.cancel()
+        activeAiJob =
+          scope.launch {
+            geminiQaService.askGeneralQaAssistant(
+              question = question,
+              onUpdate = ::pushAiUpdate,
+            )
+          }
+        okResponse(JSONObject().apply { put("started", true) })
       }
 
       else -> errorResponse(404, "Unknown endpoint: $endpoint")

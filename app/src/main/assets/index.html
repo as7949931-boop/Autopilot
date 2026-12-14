@@ -611,7 +611,8 @@
     shield: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
     plus: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
     trash: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
-    download: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>'
+    download: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+    sparkle: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>'
   };
 
   // Bridge Client
@@ -659,6 +660,24 @@
     showToast(res.message || (res.ok ? 'Export saved.' : 'Export canceled.'));
   };
 
+  window.__onAiUpdate = function (aiPayload) {
+    state.ai = {
+      ...state.ai,
+      status: aiPayload.status || 'idle',
+      contextId: aiPayload.contextId || state.ai.contextId,
+      text: aiPayload.text !== undefined ? aiPayload.text : (aiPayload.status === 'loading' ? '' : state.ai.text),
+      error: aiPayload.error || ''
+    };
+    const modalBox = document.getElementById('ai-run-output');
+    if (modalBox && state.ai.contextId && state.ai.contextId !== 'qa_assistant') {
+      modalBox.innerHTML = renderAiOutputHtml(state.ai.contextId);
+    }
+    const dashBox = document.getElementById('ai-dash-output');
+    if (dashBox && state.ai.contextId === 'qa_assistant') {
+      dashBox.innerHTML = renderAiOutputHtml('qa_assistant');
+    }
+  };
+
   // Application State
   const state = {
     page: 'dashboard',
@@ -697,6 +716,13 @@
       webViewProxySupported: true
     },
     proxyTestResult: null,
+    ai: {
+      status: 'idle',
+      contextId: null,
+      text: '',
+      error: '',
+      dashQuestion: ''
+    },
     live: {
       runId: null,
       status: 'IDLE',
@@ -1104,6 +1130,19 @@
             <div class="kv-row"><span class="kv-k">Total Duration</span><span class="kv-v mono">${esc(fmtDur(run.durationMs))}</span></div>
           </div>
 
+          <div class="card" style="background:var(--bg-surface-2);box-shadow:none">
+            <div class="card-header" style="margin-bottom:8px">
+              <div class="card-title">${ICONS.sparkle} Gemini AI QA Diagnosis</div>
+              <span class="badge badge-accent">Firebase AI Logic</span>
+            </div>
+            <div class="row-wrap" style="margin-bottom:8px">
+              <input class="input" id="ai-run-question" style="flex:1;min-width:190px" placeholder="Optional question (e.g. Why did this page fail or lag?)" />
+              <button class="btn btn-primary btn-sm" onclick="analyzeRunWithAi('${esc(run.runId)}')">${ICONS.sparkle} Analyze Run</button>
+            </div>
+            ${shots.length > 0 ? `<label class="row-wrap" style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;cursor:pointer"><input type="checkbox" id="ai-run-include-shot" checked /><span>Include captured screenshot for multimodal visual QA review</span></label>` : ''}
+            <div id="ai-run-output">${renderAiOutputHtml(run.runId)}</div>
+          </div>
+
           <div>
             <div class="card-title" style="margin-bottom:8px">Website Health & Page Load Analyzer (${results.length})</div>
             <div class="notice" style="margin-bottom:10px">Browser-side Navigation Timing measurements collected directly from Chromium WebView (not laboratory Lighthouse or PageSpeed scores).</div>
@@ -1167,6 +1206,63 @@
 
   function closeModal() {
     document.getElementById('modal-root').innerHTML = '';
+  }
+
+  function renderAiOutputHtml(expectedContextId) {
+    const a = state.ai;
+    if (a.contextId !== expectedContextId && a.status !== 'loading') {
+      return '<div class="notice">Tap Analyze to inspect timings, JS/network errors, and screenshots with Gemini.</div>';
+    }
+    if (a.status === 'loading') {
+      return '<div class="notice">Analyzing with Gemini...</div>';
+    }
+    if (a.status === 'error') {
+      return `<div class="notice notice-err">${esc(a.error || 'AI analysis failed.')}</div>`;
+    }
+    if ((a.status === 'streaming' || a.status === 'success') && a.text) {
+      return `
+        <div class="notice" style="white-space:pre-wrap;color:var(--text-primary);line-height:1.55">
+          ${a.status === 'streaming' ? '<div class="badge badge-accent" style="margin-bottom:6px">Streaming...</div><br/>' : ''}${esc(a.text)}
+        </div>
+      `;
+    }
+    return '<div class="notice">Ready for Gemini QA analysis.</div>';
+  }
+
+  async function analyzeRunWithAi(runId) {
+    const qEl = document.getElementById('ai-run-question');
+    const shotEl = document.getElementById('ai-run-include-shot');
+    state.ai = { status: 'loading', contextId: runId, text: '', error: '', dashQuestion: state.ai.dashQuestion };
+    const box = document.getElementById('ai-run-output');
+    if (box) box.innerHTML = renderAiOutputHtml(runId);
+
+    const res = await apiCall('POST /api/ai/analyze-run', {
+      runId,
+      question: qEl ? qEl.value.trim() : '',
+      includeScreenshot: shotEl ? !!shotEl.checked : false
+    });
+    if (!res.ok) {
+      state.ai = { ...state.ai, status: 'error', contextId: runId, error: res.error || 'Could not start Gemini analysis.' };
+      if (box) box.innerHTML = renderAiOutputHtml(runId);
+    }
+  }
+
+  async function askAiAdvisor() {
+    const inp = document.getElementById('ai-dash-question');
+    const q = (inp ? inp.value : state.ai.dashQuestion).trim();
+    if (!q) {
+      showToast('Enter a QA question for Gemini.');
+      return;
+    }
+    state.ai = { ...state.ai, status: 'loading', contextId: 'qa_assistant', text: '', error: '', dashQuestion: q };
+    const box = document.getElementById('ai-dash-output');
+    if (box) box.innerHTML = renderAiOutputHtml('qa_assistant');
+
+    const res = await apiCall('POST /api/ai/ask', { question: q });
+    if (!res.ok) {
+      state.ai = { ...state.ai, status: 'error', contextId: 'qa_assistant', error: res.error || 'Could not start Gemini request.' };
+      if (box) box.innerHTML = renderAiOutputHtml('qa_assistant');
+    }
   }
 
   async function downloadShot(filePath) {
@@ -1324,6 +1420,18 @@
           </div>
         </section>
       </div>
+
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">${ICONS.sparkle} Gemini AI QA Advisor</h2>
+          <span class="badge badge-accent">Firebase AI Logic</span>
+        </div>
+        <div class="row-wrap" style="margin-bottom:10px">
+          <input class="input" id="ai-dash-question" style="flex:1;min-width:200px" placeholder="Ask about HTTP errors, mobile layout checks, or page load timings..." value="${esc(state.ai.dashQuestion)}" oninput="state.ai.dashQuestion=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();askAiAdvisor();}" />
+          <button class="btn btn-primary" onclick="askAiAdvisor()">${ICONS.sparkle} Ask Gemini</button>
+        </div>
+        <div id="ai-dash-output">${state.ai.contextId === 'qa_assistant' ? renderAiOutputHtml('qa_assistant') : '<div class="notice">Ask Gemini for website QA test strategies, or open any Run Details modal for run & screenshot diagnostics.</div>'}</div>
+      </section>
 
       <section class="card">
         <div class="card-header">
